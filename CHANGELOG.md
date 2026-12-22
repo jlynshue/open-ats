@@ -97,6 +97,7 @@ With Sprint 5, `open-ats scan` is end-to-end functional. Phase-1 input layer (re
 - README "Phase 1 (MVP)" status: Markdown parsing now checked off
 
 ### Fixed
+- Fix PDF and TXT resume parsing for plain section headings by recognizing exact section aliases.
 - `.gitignore`: root-anchor `/resumes/` and `/job_descriptions/` (was matching `tests/fixtures/resumes/` and `tests/fixtures/job_descriptions/`, silently dropping all 6 fixtures from Sprint 0's PR). Sprint 1 brings the recovered fixtures along.
 
 ### Added (Sprint 0 — Spec, Scaffold, Decisions)

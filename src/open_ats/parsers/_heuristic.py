@@ -14,7 +14,10 @@ from __future__ import annotations
 import re
 
 from open_ats.models import SectionType
-from open_ats.parsers.base import classify_section_heading
+from open_ats.parsers.base import (
+    _SECTION_ALIASES,
+    classify_section_heading,
+)
 
 # Heading-shape patterns.
 _ALL_CAPS_RE = re.compile(r"^[A-Z][A-Z0-9 &/\-]*[A-Z0-9]$")
@@ -37,10 +40,11 @@ def text_to_markdown(text: str) -> str:
          if it contains no @-sign or digit — otherwise leave it as plain
          body and let ``MarkdownParser``'s "first non-heading line"
          fallback pick it up.
-      2. Detect section headings via three signals:
+      2. Detect section headings via four signals:
          - line followed by an underline of ``=`` (H1) or ``-`` (H2)
          - ALL-CAPS short line on its own
          - Title-case line ending with ``:`` (drop the colon in output)
+         - Plain line exactly matching a known section alias
          The candidate must classify into a known :class:`SectionType`
          to avoid false-positives on emphatic body text.
       3. Rewrite bullets matched by :data:`_BULLET_RE` to ``- ``.
@@ -90,7 +94,12 @@ def text_to_markdown(text: str) -> str:
             and len(candidate) <= _MAX_HEADING_LEN
             and _TRAILING_COLON_RE.match(candidate) is not None
         )
-        if is_caps or is_titled:
+        # Require an exact alias match for plain headings.
+        is_plain_heading = len(
+            candidate
+        ) <= _MAX_HEADING_LEN and _is_exact_section_heading(candidate)
+
+        if is_caps or is_titled or is_plain_heading:
             heading_text = candidate.rstrip(":")
             if _is_known_section(heading_text):
                 out.append(f"## {_titlecase(heading_text)}")
@@ -118,6 +127,12 @@ def _looks_like_name(line: str) -> bool:
     if not 2 <= len(words) <= 5:
         return False
     return all(w[:1].isupper() for w in words if w)
+
+
+def _is_exact_section_heading(heading: str) -> bool:
+    """Return whether a line exactly matches a known section alias."""
+    normalized = " ".join(heading.casefold().split())
+    return any(normalized in aliases for aliases in _SECTION_ALIASES.values())
 
 
 def _is_known_section(heading: str) -> bool:
